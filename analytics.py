@@ -101,7 +101,10 @@ class Usage:
         previous = days[first-offset:last-offset+1] if first >= offset else []
 
         def aggregate(group, period):
-            return summarize([self.rows[n, d] for n in group for d in period if (n, d) in self.rows])
+            result = summarize([self.rows[n, d] for n in group for d in period if (n, d) in self.rows])
+            if len(group) > 1:
+                result["p95"] = None  # Per-service percentiles cannot yield fleet P95.
+            return result
 
         def metrics(group):
             history = [aggregate(group, [d]) for d in days]

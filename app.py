@@ -41,7 +41,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    port = int(os.getenv("PORT", "8000"))
+    port = int(os.getenv("PORT", "8123"))
     with ThreadingHTTPServer(("127.0.0.1", port), Handler) as server:
         print(f"Signal running at http://127.0.0.1:{port}", flush=True)
         try:
