@@ -1,7 +1,7 @@
 name: Verify and publish Signal
 on:
   push:
-    branches: [main]
+    branches: [master]
   pull_request:
   workflow_dispatch:
 
@@ -24,14 +24,14 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: python check_browser.py
       - run: python build_demo.py
-      - uses: actions/upload-pages-artifact@v4
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+      - uses: actions/upload-pages-artifact@v5.0.1
+        if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
         with:
           path: dist
 
   deploy:
     needs: verify
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       pages: write

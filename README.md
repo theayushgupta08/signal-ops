@@ -91,7 +91,7 @@ I used Codex to explore the data, design and implement the app, and run checks. 
 
 GitHub Pages serves an interactive snapshot. The same Python analysis generates per-service results for all 465 date ranges at build time. The browser combines the selected services' counts and spending. Run locally to query the Python API directly.
 
-To rebuild the demo, run `python build_demo.py`. Preview the generated files with `python -m http.server 8080 --bind 127.0.0.1 --directory dist`. The GitHub Actions workflow tests pull requests and pushes to `main`. Only a passing build on `main` can deploy. For the first workflow deployment, select **GitHub Actions** as the Pages publishing source in repository settings. The workflow publishes only the generated `dist` directory.
+To rebuild the demo, run `python build_demo.py`. Preview the generated files with `python -m http.server 8080 --bind 127.0.0.1 --directory dist`. GitHub Actions tests pull requests and pushes to `master`. Only a passing build on `master` can deploy the generated `dist` directory to GitHub Pages.
 
 ## What I'd change
 
