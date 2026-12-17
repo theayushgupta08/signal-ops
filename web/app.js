@@ -46,7 +46,7 @@ function go(changes) {
   history.pushState(
     { table: next, y: detail && !p.has("view") ? next.y : 0 },
     "",
-    p.size ? "?" + p : "/",
+    p.size ? "?" + p : "./",
   );
   panel.close();
   load();
@@ -70,7 +70,7 @@ async function load() {
     if (error.name === "AbortError") return;
     console.error(error);
     main.innerHTML =
-      '<h2>Unable to load this selection</h2><div class="flex"><button id="retry">Retry</button><a href="/">Reset filters</a></div>';
+      '<h2>Unable to load this selection</h2><div class="flex"><button id="retry">Retry</button><a href="./">Reset filters</a></div>';
     $("#retry").onclick = load;
   }
 }

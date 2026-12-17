@@ -1,5 +1,7 @@
 # Signal
 
+**[Open the live dashboard](https://theayushgupta08.github.io/signal-ops/)**
+
 Signal helps an operations lead decide which service to investigate first. It reads the supplied October 2026 snapshot and runs entirely on localhost with Python 3.10+ and a modern browser.
 
 ![Signal overview showing the Search investigation](docs/overview.png)
@@ -66,6 +68,12 @@ The response includes daily history aligned with `days`, zero-based selection in
 Run the automated checks with `python -m unittest -v`. They cover the actual snapshot, synthetic edge cases, comparison windows, filters and HTTP responses.
 
 I used Codex to explore the data, design and implement the app, and run checks. I reviewed the generated mockups against the actual data. The final charts plot source observations. I also checked the default totals independently and exercised filters, back navigation, missing data and mobile layouts in Chrome.
+
+## Hosted demo
+
+GitHub Pages serves an interactive snapshot from the `gh-pages` branch. The same Python analysis generates per-service results for all 465 date ranges at build time. The browser combines the selected services' counts and spending. Run locally to query the Python API directly.
+
+To rebuild the demo, run `python build_demo.py`. Preview the generated files with `python -m http.server 8080 --bind 127.0.0.1 --directory dist`. Changes on `main` require rebuilding and publishing the contents of `dist` to `gh-pages`.
 
 ## What I'd change
 

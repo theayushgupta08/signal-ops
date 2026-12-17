@@ -242,7 +242,7 @@ export function dashboard(data, params, state) {
         : data.services.length + " services";
   return `<div class="title heading"><div>
  ${detail ? `<div class="flex"><button class="plain muted" id="back">← Overview</button><h1 title="${s.name}">${label(s.name)}</h1>${status(s.status)}<span class="muted">${s.region}</span></div>` : `<h1>Operations overview</h1><p>Data through ${day(data.days.at(-1))}, ${data.days.at(-1).slice(0, 4)}</p>`}</div>
- <div class="controls"><div class="filters">${filtered ? '<a href="/">Reset</a>' : ""}<button id="services">${name}${chevron}</button>
+ <div class="controls"><div class="filters">${filtered ? '<a href="./">Reset</a>' : ""}<button id="services">${name}${chevron}</button>
  <button id="dates">${calendar}${range(dates)}, ${dates[0].slice(0, 4)}${chevron}</button></div><small>${comparison(data)}</small></div></div>
  ${stats(data, detail)}${insight(data, detail)}${trends(data, detail, state.metric)}${table(data, detail)}
  <button class="plain muted" id="foot">Reporting coverage · ${num((data.quality.accepted / data.quality.expected) * 100, 2)}% of all service days · View data quality →</button>`;
