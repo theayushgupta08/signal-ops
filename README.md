@@ -2,6 +2,10 @@
 
 Signal helps an operations lead decide which service to investigate first. It reads the supplied October 2026 snapshot and runs entirely on localhost with Python 3.10+ and a modern browser.
 
+![Signal overview showing the Search investigation](docs/overview.png)
+
+[Service details](docs/search.png) · [Data quality](docs/data-quality.png)
+
 ## Run
 
 From the repository root, run
@@ -21,6 +25,12 @@ The dashboard opens to **Oct 24–30**. Search accounted for 42,156 of 62,655 re
 - Comparisons use the preceding equal-length window. One day compares with the same weekday a week earlier because weekend traffic is lower. Missing coverage suppresses the corresponding comparison, including the default platform comparison.
 - Open **Data quality** for a file-wide audit, independent of the active filters.
 
+## How to read the dates
+
+The card totals, error contribution and service table describe the selected dates. Service status and alerts look at **up to the last seven selected days** and show their own comparison dates. This keeps a recent regression visible even when the full month has no previous month to compare with. For shorter selections, detection uses the entire selection. Daily history stays visible for context.
+
+The gold line on a degrading service marks the first three-day run in the last 14 days through the selection end where both daily error rate and P95 stayed at least 25% above their respective medians for the seven days before the run. Treat it as an investigation lead. The data cannot identify the root cause.
+
 ## Calculations and assumptions
 
 `analytics.py` groups observations by service and day. Each service appears in one region in this snapshot. `app.py` serves the report and an explicit list of UI files. The browser renders the report using HTML, CSS and JavaScript with inline SVG charts. The original [assignment data](https://hiring.id8devhub.com/datasets/service-usage.json) stays unchanged.
@@ -37,6 +47,12 @@ Error rate is summed errors divided by summed requests. Spending sums valid amou
 
 The two review signals are an error rate that at least doubles and rises by at least 0.5 percentage points, and median daily P95 increasing by at least 50%. Each requires complete coverage for its metric. Both mean **Degrading**, one means **Watch**. **Stable** means neither triggered with complete data. These are investigation heuristics, not service commitments.
 
+## Design choices
+
+For 241 rows, a single in-memory dataset and a Python standard-library HTTP server keep setup small and calculations inspectable. The API owns validation, aggregation and detection. Native JavaScript modules handle navigation, tables, dialogs and charts. Geist is bundled locally under the [SIL Open Font License](web/geist-LICENSE.txt).
+
+Invalid dates, identifiers and request or error counts quarantine the row. A missing or invalid cost or latency affects only that metric. A zero denominator produces an unavailable value. When two spellings conflict on the same day, the most frequent spelling wins only if unambiguous.
+
 ## API and tests
 
 `GET /api/usage` returns the default report. Optional inclusive ISO dates and repeatable service parameters select a subset.
@@ -48,6 +64,8 @@ The two review signals are an error rate that at least doubles and rises by at l
 The response includes daily history aligned with `days`, zero-based selection indices, comparison dates, totals, service summaries, statuses and audit findings. Unknown services and invalid date ranges return HTTP 400.
 
 Run the automated checks with `python -m unittest -v`. They cover the actual snapshot, synthetic edge cases, comparison windows, filters and HTTP responses.
+
+I used Codex to explore the data, design and implement the app, and run checks. I reviewed the generated mockups against the actual data. The final charts plot source observations. I also checked the default totals independently and exercised filters, back navigation, missing data and mobile layouts in Chrome.
 
 ## What I'd change
 

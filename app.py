@@ -9,7 +9,9 @@ from analytics import Usage
 
 WEB = Path(__file__).with_name("web")
 ASSETS = {"/": ("index.html", "text/html"), "/style.css": ("style.css", "text/css"),
-          "/app.js": ("app.js", "text/javascript")}
+          "/geist.woff2": ("geist.woff2", "font/woff2")}
+for module in ("app", "charts", "format", "dialogs", "dashboard", "api"):
+    ASSETS[f"/{module}.js"] = (f"{module}.js", "text/javascript")
 usage = Usage()
 
 
@@ -18,7 +20,7 @@ class Handler(BaseHTTPRequestHandler):
         if mime == "application/json":
             body = json.dumps(body, allow_nan=False).encode()
         self.send_response(status)
-        self.send_header("Content-Type", mime + "; charset=utf-8")
+        self.send_header("Content-Type", mime if mime.startswith("font/") else mime + "; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-cache")
         self.end_headers()

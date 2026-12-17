@@ -1,3 +1,9 @@
+@font-face {
+  font-family: Geist;
+  src: url("/geist.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
 * {
   box-sizing: border-box;
 }
@@ -34,7 +40,7 @@ body {
   background: var(--bg);
   color: var(--fg);
   font:
-    15px/1.45 Inter,
+    15px/1.42 Geist,
     "Segoe UI",
     Arial,
     sans-serif;
@@ -149,8 +155,8 @@ i {
 }
 main {
   display: grid;
-  gap: 20px;
-  padding: 26px 0 55px;
+  gap: 17px;
+  padding: 19px 0 55px;
 }
 main > *,
 .charts > *,
@@ -164,16 +170,16 @@ p {
   margin: 0;
 }
 h1 {
-  font-size: clamp(25px, 2.4vw, 36px);
+  font-size: clamp(25px, 2.4vw, 34px);
   letter-spacing: -0.8px;
   line-height: 1.25;
 }
 h2 {
-  font-size: 21px;
+  font-size: 22px;
   letter-spacing: -0.4px;
 }
 h3 {
-  font-size: 18px;
+  font-size: 20px;
 }
 p,
 small,
@@ -204,7 +210,7 @@ small {
   padding: 20px 24px;
 }
 .stats {
-  padding: 17px 0;
+  padding: 14px 0;
   gap: 0;
 }
 main > small {
@@ -281,7 +287,7 @@ main > small {
   border: 0;
 }
 .plot {
-  height: 185px;
+  height: 171px;
   margin-top: 12px;
   position: relative;
 }
@@ -292,7 +298,7 @@ main > small {
 }
 .plot text {
   fill: var(--muted);
-  font-size: 12px;
+  font-size: 13px;
 }
 .cursor {
   position: absolute;
@@ -617,5 +623,254 @@ details p {
   }
   .bar {
     gap: 6px;
+  }
+}
+
+.controls {
+  display: grid;
+  gap: 5px;
+  justify-items: end;
+}
+.controls small {
+  max-width: 100%;
+}
+.hint {
+  font-size: 13px;
+  color: var(--muted);
+}
+.heading p {
+  font-size: 16px;
+}
+.heading .flex {
+  flex-wrap: wrap;
+}
+h1,
+h2,
+h3,
+strong {
+  font-weight: 650;
+}
+.notice {
+  padding-block: 12px;
+}
+.notice p {
+  color: var(--fg);
+  font-size: 15px;
+  margin: 2px 0;
+}
+.endpoint {
+  font-size: 14px;
+  color: var(--muted);
+}
+.endpoint b {
+  color: var(--fg);
+}
+.drawer .summary {
+  background: var(--raised);
+  border-radius: 12px;
+  padding: 16px;
+}
+.drawer .pair {
+  padding: 6px 0;
+}
+.drawer .pair + .pair {
+  border-top: 1px solid var(--line);
+}
+.drawer .track {
+  margin: 10px 0 5px;
+  height: 9px;
+}
+.drawer .track b {
+  background: var(--mint);
+}
+.drawer details {
+  margin-top: 10px;
+}
+.finding summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+.finding summary small {
+  display: block;
+  font-weight: 400;
+  margin-top: 2px;
+}
+.finding summary span {
+  margin-left: auto;
+  font-size: 12px;
+}
+.finding summary span,
+.finding svg {
+  color: var(--gold);
+}
+.finding.resolved summary span,
+.resolved svg {
+  color: var(--mint);
+}
+.finding summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+  border: solid currentColor;
+  border-width: 0 1px 1px 0;
+  margin: 0 3px 5px;
+  flex: none;
+}
+.finding[open] summary::after {
+  transform: rotate(225deg);
+  margin-top: 7px;
+}
+.finding[open] {
+  background: color-mix(in srgb, var(--gold) 6%, var(--panel));
+  border-color: color-mix(in srgb, var(--gold) 60%, var(--line));
+}
+.finding p {
+  font-size: 14px;
+}
+dialog form .pair label {
+  min-width: 0;
+}
+dialog form .pair input {
+  display: block;
+  margin-top: 5px;
+}
+dialog form p {
+  font-size: 14px;
+}
+@media (min-width: 1051px) and (max-height: 850px) {
+  nav {
+    height: 58px;
+  }
+  main {
+    padding-top: 13px;
+    gap: 13px;
+  }
+  .card {
+    padding: 13px 19px;
+  }
+  .plot {
+    height: 142px;
+  }
+  .stats {
+    padding: 10px 0;
+  }
+  .bars {
+    gap: 10px;
+    margin-top: 9px;
+  }
+  .notice {
+    padding-block: 9px;
+  }
+  table {
+    margin-top: 9px;
+  }
+}
+@media (max-width: 850px) {
+  .controls {
+    justify-items: start;
+  }
+  nav button,
+  .filters button {
+    gap: 6px;
+  }
+  .notice > div {
+    min-width: 68%;
+  }
+  .bar span:first-child {
+    width: 115px;
+  }
+}
+@media (max-width: 600px) {
+  .heading p {
+    font-size: 14px;
+  }
+  .heading .flex {
+    gap: 8px;
+  }
+  .notice h3 {
+    font-size: 17px;
+  }
+  .notice p {
+    font-size: 14px;
+  }
+  .filters {
+    max-width: 100%;
+  }
+  .filters button {
+    gap: 4px;
+  }
+  .metric {
+    padding: 8px 14px;
+  }
+  dialog {
+    padding: 18px;
+  }
+  dialog form .pair:has(input[type="date"]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .finding summary {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  nav {
+    gap: 9px;
+  }
+  nav button {
+    gap: 2px;
+  }
+  .controls {
+    max-width: 100%;
+  }
+  .controls small {
+    font-size: 12px;
+  }
+  .hint {
+    font-size: 12px;
+    text-align: left;
+  }
+  .notice > div {
+    min-width: 100%;
+  }
+}
+@media (max-width: 365px) {
+  #switcher svg {
+    display: none;
+  }
+  nav {
+    gap: 6px;
+  }
+  .brand {
+    font-size: 16px;
+  }
+  .brand svg {
+    width: 21px;
+  }
+  .filters button {
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  button,
+  tr,
+  input,
+  select {
+    transition:
+      background-color 0.15s,
+      color 0.15s,
+      border-color 0.15s;
+  }
+  dialog[open] {
+    animation: enter 0.16s ease-out;
+  }
+  @keyframes enter {
+    from {
+      opacity: 0;
+      transform: translateY(5px);
+    }
   }
 }
