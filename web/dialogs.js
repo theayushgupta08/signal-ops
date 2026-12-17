@@ -104,6 +104,27 @@ export function explain(data) {
  ${item.signals.map((s) => `<div class="pair"><b>${s.metric === "rate" ? "Error rate" : "Median daily P95"}</b><span>${fmt(s.metric, s.previous)} → ${fmt(s.metric, s.current)}</span></div>`).join("")}${rules}`,
   );
 }
+function exclusions(q) {
+  const dropped = q.issues.filter((i) =>
+    ["Quarantined", "Duplicate removed"].includes(i.title),
+  );
+  const total = (k) =>
+    q.totals[k] + dropped.reduce((sum, i) => sum + (i[k] || 0), 0);
+  const conflict = dropped.find((i) => i.conflict);
+  return `<details id="excluded"><summary>Impact of exclusions</summary>
+ <p>Source totals → accepted totals</p>
+ <div class="pair">Requests <b>${num(total("requests"))} → ${num(q.totals.requests)}</b></div>
+ <div class="pair">Errors <b>${num(total("errors"))} → ${num(q.totals.errors)}</b></div>
+ ${dropped.map((i) => `<p>${i.title} · ${i.service}<br>${num(i.requests ?? 0)} requests, ${num(i.errors ?? 0)} errors</p>`).join("")}
+ ${
+   conflict
+     ? `<label class="option"><input id="includeConflict" type="checkbox">Model accepting the disputed record</label>
+ <p id="hypothesis" hidden>Scenario only · ${num(q.totals.requests + conflict.requests)} requests, ${num(q.totals.errors + conflict.errors)} errors. Accepted figures stay unchanged.</p>`
+     : ""
+ }
+ </details>`;
+}
+
 export function audit(data) {
   const q = data.quality;
   const groups = {};
@@ -145,7 +166,10 @@ export function audit(data) {
    .map(([name, count]) => `<div class="pair">${name}<b>${count}</b></div>`)
    .join("")}</section>
  <h3>Findings</h3>${findings.join("")}
- <details><summary>Calculation methodology</summary><p>Error rate divides summed errors by summed requests. P95 summaries use the median daily value. Unit cost uses only requests with valid costs. Missing service days leave partial totals, so combined comparisons are withheld.</p>${rules}</details>`,
+ ${exclusions(q)}<details><summary>Calculation methodology</summary><p>Error rate divides summed errors by summed requests. P95 summaries use the median daily value. Unit cost uses only requests with valid costs. Missing service days leave partial totals, so combined comparisons are withheld.</p>${rules}</details>`,
     true,
   );
+  if ($("#includeConflict"))
+    $("#includeConflict").onchange = (e) =>
+      ($("#hypothesis").hidden = !e.target.checked);
 }

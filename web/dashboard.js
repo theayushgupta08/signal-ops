@@ -6,11 +6,13 @@ import {
   fmt,
   colors,
   titles,
+  icon,
   label,
   pulse,
   calendar,
   chevron,
 } from "./format.js";
+
 import { spark, trends } from "./charts.js";
 
 function stats(data, detail) {
@@ -40,7 +42,7 @@ function stats(data, detail) {
             "Partial · " + now[coverage] + "/" + expected() + " observations";
         else if (
           before[coverage] === expected() &&
-          before[k] &&
+          (before[k] || (k === "rate" && before[k] != null)) &&
           now[k] != null
         ) {
           let diff = now[k] - before[k];
@@ -52,8 +54,23 @@ function stats(data, detail) {
             " vs prior";
           if (["rate", "p95"].includes(k) && diff)
             note = `<span class="${diff > 0 ? "bad" : "positive"}">${note}</span>`;
-        } else if (detail) note = "No full comparison";
-        return `<div class="metric"><div>${k === "p95" ? "Median daily P95" : titles[k]}<strong title="${fmt(k, now[k])}">${fmt(k, now[k], true)}</strong><small>${note}</small></div>${spark(
+        } else if (
+          data.previous.length &&
+          before.count === expected() &&
+          before[coverage] < expected()
+        ) {
+          const missing = data.previous.find(
+            (d) =>
+              history[data.days.indexOf(d)][coverage] < data.services.length,
+          );
+          note =
+            day(missing) +
+            (k === "spend" ? " cost excluded" : " latency missing");
+        } else if (detail)
+          note = data.previous.length
+            ? "Incomplete baseline"
+            : "No earlier period";
+        return `<div class="metric"><div><button class="plain explain" data-lineage="${k}">${k === "p95" ? "Median daily P95" : titles[k]} ${icon('<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.2"/>', 15)}</button><strong title="${fmt(k, now[k])}">${fmt(k, now[k], true)}</strong><small>${note}</small></div>${spark(
           history.slice(data.first, data.last + 1).map((r) => r[k]),
           colors[k],
         )}</div>`;
@@ -108,8 +125,8 @@ function insight(data, detail) {
           : "";
       return `<section class="notice">${pulse}<div><h3>${label(s.name)} ${s.status === "Watch" ? "needs review" : "performance is deteriorating"}</h3>
     <p>${[!detail && share, ...changes, change].filter(Boolean).join(" · ")}</p>
-    <small>${period}${action ? " · " + action : ""}</small></div>
-    ${detail ? '<button id="why">Why flagged?</button>' : `<button class="primary" data-service="${s.name}">Investigate ${label(s.name)} →</button>`}</section>`;
+    <small>Recent performance · ${period}${action ? " · " + action : ""}</small></div>
+    <div class="actions">${s.impact?.excess > 0 ? `<button class="impactLink" data-impact="${s.name}"><b>${num(s.impact.excess)} estimated excess errors</b><small>Explore impact →</small></button>` : ""}${detail ? '<button id="why">Why flagged?</button>' : `<button class="primary" data-service="${s.name}">Investigate ${label(s.name)} →</button>`}</div></section>`;
     })
     .join("");
 }
@@ -126,7 +143,7 @@ function table(data, detail) {
       <h2>
         ${detail ? "Daily observations" : "Services <span class='muted'>" + data.services.length + "</span>"}
       </h2>
-      ${detail ? "" : '<div class="filters"><input type="search" id="find" aria-label="Find service" placeholder="Find service"><select id="status" aria-label="Filter status"><option value="">All statuses</option><option>Degrading</option><option>Watch</option><option>Stable</option><option>Insufficient data</option></select></div>'}
+      ${detail ? "" : '<div class="filters"><input type="search" id="find" aria-label="Find service" placeholder="Find service"><select id="status" aria-label="Filter status"><option value="">All statuses</option><option>Degrading</option><option>Watch</option><option>Stable</option><option>Insufficient data</option></select><select id="mobileSort" aria-label="Sort services"></select></div>'}
     </div>
     ${data.detection.days.length < data.last - data.first + 1 ? `<small>Status compares ${range(data.detection.days)} with ${data.detection.previous.length ? range(data.detection.previous) : "unavailable history"}.</small>` : ""}
     <table>
@@ -242,8 +259,8 @@ export function dashboard(data, params, state) {
         : data.services.length + " services";
   return `<div class="title heading"><div>
  ${detail ? `<div class="flex"><button class="plain muted" id="back">← Overview</button><h1 title="${s.name}">${label(s.name)}</h1>${status(s.status)}<span class="muted">${s.region}</span></div>` : `<h1>Operations overview</h1><p>Data through ${day(data.days.at(-1))}, ${data.days.at(-1).slice(0, 4)}</p>`}</div>
- <div class="controls"><div class="filters">${filtered ? '<a href="./">Reset</a>' : ""}<button id="services">${name}${chevron}</button>
+ <div class="controls"><div class="filters"><button id="briefing">${icon('<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M5 16H3V3h12v2"/>', 16)} Briefing</button>${filtered ? '<a href="./">Reset</a>' : ""}<button id="services">${name}${chevron}</button>
  <button id="dates">${calendar}${range(dates)}, ${dates[0].slice(0, 4)}${chevron}</button></div><small>${comparison(data)}</small></div></div>
- ${stats(data, detail)}${insight(data, detail)}${trends(data, detail, state.metric)}${table(data, detail)}
+ ${stats(data, detail)}${insight(data, detail)}${trends(data, detail, state)}${table(data, detail)}
  <button class="plain muted" id="foot">Reporting coverage · ${num((data.quality.accepted / data.quality.expected) * 100, 2)}% of all service days · View data quality →</button>`;
 }

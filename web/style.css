@@ -874,3 +874,180 @@ dialog form p {
     }
   }
 }
+
+#mobileSort {
+  display: none;
+}
+.explain {
+  font-weight: 520;
+  gap: 6px;
+  text-align: left;
+}
+.explain svg {
+  color: var(--muted);
+}
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+.notice .impactLink {
+  display: grid;
+  gap: 0;
+  background: transparent;
+  border: none;
+  border-left: 1px solid var(--line);
+  border-radius: 0;
+  text-align: left;
+  padding: 4px 14px;
+}
+.impactLink small,
+.toggle {
+  color: var(--mint);
+}
+.impactLink:hover small,
+.toggle:hover {
+  text-decoration: underline;
+}
+.toggle {
+  font-size: 13px;
+}
+.steps {
+  margin: 8px 0;
+}
+.step {
+  display: grid;
+  grid-template-columns: 108px 1fr 65px;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.65;
+}
+.step b {
+  text-align: right;
+  font-weight: 550;
+}
+.step .track {
+  height: 9px;
+}
+.bars {
+  margin-top: 10px;
+}
+#brief {
+  display: block;
+  width: 100%;
+  height: 48vh;
+  resize: vertical;
+  font: inherit;
+  color: inherit;
+  background: var(--bg);
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+#recovery {
+  accent-color: var(--mint);
+  padding: 0;
+}
+.presets button {
+  padding: 6px 10px;
+  font-size: 14px;
+}
+.impact h1 {
+  margin-bottom: 12px;
+}
+.drawer .summary p {
+  font-size: 14px;
+  margin-top: 12px;
+}
+.drawer details select {
+  margin-block: 10px;
+}
+#excluded .pair {
+  font-size: 13px;
+}
+@media (max-width: 1100px) {
+  .notice {
+    flex-wrap: wrap;
+  }
+  .notice .actions {
+    width: 100%;
+    margin-left: 0;
+    justify-content: flex-start;
+  }
+  .notice .actions button {
+    margin-left: 0;
+  }
+  .notice .impactLink {
+    padding-left: 0;
+    border: 0;
+  }
+  .notice > div:first-of-type {
+    flex: 1;
+  }
+}
+@media (max-width: 850px) {
+  #mobileSort {
+    display: block;
+  }
+  #find {
+    width: 100%;
+  }
+  .actions {
+    gap: 10px;
+  }
+  .notice .actions > * {
+    font-size: 14px;
+  }
+  .step {
+    grid-template-columns: 95px 1fr 59px;
+  }
+  .heading .filters {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 480px) {
+  .notice .actions {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .notice .actions button {
+    justify-content: center;
+  }
+  .notice .impactLink {
+    justify-content: start;
+    justify-items: start;
+    text-align: left;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .actions .impactLink small {
+    font-size: 12px;
+  }
+  .heading .filters {
+    gap: 6px;
+  }
+  #dates {
+    order: 3;
+  }
+  .presets {
+    gap: 5px;
+  }
+  .presets button {
+    padding: 7px;
+    font-size: 12px;
+  }
+  .drawer .pair {
+    flex-wrap: wrap;
+  }
+  #mobileSort,
+  #status {
+    flex: 1;
+  }
+  .step {
+    font-size: 12px;
+  }
+}

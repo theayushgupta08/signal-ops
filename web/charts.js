@@ -1,4 +1,4 @@
-import { $, titles, fmt, day, num, colors, label } from "./format.js";
+import { $, range, titles, fmt, day, num, colors, label } from "./format.js";
 let serial = 0;
 export function spark(values, color) {
   if (values.length < 2 || values.every((v) => v == null)) return "";
@@ -22,15 +22,61 @@ export function spark(values, color) {
       : "";
   return `<svg aria-hidden="true" viewBox="0 0 120 42" preserveAspectRatio="none">${fill}<path d="${path}" fill="none" stroke="var(--${color})" stroke-width="2.4" vector-effect="non-scaling-stroke"/></svg>`;
 }
-export function trends(data, detail, metric) {
-  let keys = detail ? ["rate", "p95", "requests", "unit"] : [metric];
-  return /* HTML */ `<section class="charts ${detail ? "equal" : ""}">
-    ${keys.map((k) => `<div class="card"><div class="title"><h2>${detail ? titles[k] : "Performance trends"}</h2>${detail ? `<span class="endpoint">${day(data.days[data.last])} · <b>${fmt(k, data.total.history[data.last][k])}</b></span>` : '<div class="tabs">' + ["rate", "requests", "spend"].map((t) => `<button data-metric="${t}" class="${metric === t ? "selected" : ""}">${t === "spend" ? "Spend" : titles[t]}</button>`).join("") + "</div>"}</div><div class="plot" data-key="${k}" tabindex="0" aria-label="${titles[k]}, use arrow keys to inspect daily values"></div><small>Full history · Selected dates shaded</small></div>`).join("")}${detail ? "" : contribution(data)}
-  </section>`;
+export function trends(data, detail, state) {
+  const { metric, change, compare } = state;
+  const keys = detail ? ["rate", "p95", "requests", "unit"] : [metric];
+  const days = data.days.slice(data.first, data.last + 1);
+  const enabled = compare && data.previous.length > 0;
+  const controls = data.previous.length
+    ? `<button class="plain toggle" data-toggle="compare" aria-pressed="${enabled}">${enabled ? "Full history" : "Compare prior"}</button>`
+    : "";
+  const tabs = `<div class="tabs">${["rate", "requests", "spend"].map((t) => `<button data-metric="${t}" class="${metric === t ? "selected" : ""}">${t === "spend" ? "Spend" : titles[t]}</button>`).join("")}</div>`;
+  const left = keys
+    .map((k, i) => {
+      const summary = detail
+        ? `<span class="endpoint">${day(data.days[data.last])} · <b>${fmt(k, data.total.history[data.last][k])}</b></span>`
+        : tabs;
+      return `<div class="card"><div class="title"><h2>${detail ? titles[k] : "Performance trends"}</h2>${summary}</div>
+ <div class="plot" data-key="${k}" tabindex="0" aria-label="${titles[k]}, use arrow keys to inspect daily values"></div>
+ <div class="title"><small>${enabled ? range(days) + " · Dashed " + range(data.previous) + " · Gaps omit partial days" : "Full history · Selected dates shaded"}</small>${i === 0 ? controls : ""}</div></div>`;
+    })
+    .join("");
+  return `<section class="charts ${detail ? "equal" : ""}">${left}${detail ? "" : contribution(data, change)}</section>`;
 }
-function contribution(data) {
+
+function waterfall(data) {
+  const comparable = data.services
+    .filter((s) => s.error_delta != null)
+    .sort((a, b) => Math.abs(b.error_delta) - Math.abs(a.error_delta));
+  const excluded = data.services
+    .filter((s) => s.error_delta == null)
+    .map((s) => label(s.name));
+  if (!comparable.length)
+    return "<p>No services have complete records for both periods.</p>";
+  const start = comparable.reduce((n, s) => n + s.before.errors, 0);
+  let current = start;
+  const steps = comparable.map((s) => {
+    const from = current;
+    current += s.error_delta;
+    return { name: s.name, from, to: current, delta: s.error_delta };
+  });
+  const max = Math.max(1, start, ...steps.map((s) => s.to));
+  function bar(name, from, to, delta) {
+    const total = delta == null;
+    const color = total ? "blue" : delta > 0 ? "coral" : "mint";
+    return `<div class="step"><span>${name}</span><div class="track"><b style="background:var(--${color});margin-left:${(100 * Math.min(from, to)) / max}%;width:${(100 * Math.abs(to - from)) / max}%;min-width:${to === from ? 0 : 2}px"></b></div><b>${total ? num(to) : (delta > 0 ? "+" : "") + num(delta)}</b></div>`;
+  }
+  return `<small>${range(data.previous)} → ${range(data.days.slice(data.first, data.last + 1))}</small>
+ <div class="steps">${bar("Prior", 0, start)}${steps.map((s) => bar(label(s.name), s.from, s.to, s.delta)).join("")}${bar("Current", 0, current)}</div>
+ <small>Net ${current > start ? "+" : ""}${num(current - start)} errors${excluded.length ? " · Excluded " + excluded.join(", ") + " (incomplete)" : ""}</small>`;
+}
+
+function contribution(data, change) {
   if (data.services.length === 1)
     return '<div class="card"><h2>P95 latency</h2><div class="plot" data-key="p95" tabindex="0" aria-label="Daily P95 latency"></div></div>';
+  const showing = change && data.previous.length > 0;
+  const header = `<div class="title"><h2>${showing ? "Error change" : "Error contribution"}</h2>${data.previous.length ? `<button class="plain toggle" data-toggle="change" aria-pressed="${showing}">${showing ? "Show share" : "Show change"}</button>` : ""}</div>`;
+  if (showing) return `<div class="card">${header}${waterfall(data)}</div>`;
   let total = data.total.now.errors;
   let rows = data.services.slice().sort((a, b) => b.now.errors - a.now.errors);
   let top = rows.slice(0, 3).map((s) => [s.name, s.now.errors]);
@@ -39,7 +85,7 @@ function contribution(data) {
       "Other services",
       rows.slice(3).reduce((n, s) => n + s.now.errors, 0),
     ]);
-  return `<div class="card"><h2>Error contribution</h2><div class="bars">${
+  return `<div class="card">${header}<small>${range(data.days.slice(data.first, data.last + 1))}</small><div class="bars">${
     !total
       ? "No recorded errors"
       : top
@@ -51,30 +97,48 @@ function contribution(data) {
           .join("")
   }</div></div>`;
 }
-function plot(el, data, detail) {
-  const { days, first, last, total } = data,
+function plot(el, data, detail, compare) {
+  const { total } = data,
     k = el.dataset.key;
-  const values = total.history.map((r) => r[k]),
+  const overlay = compare && data.previous.length > 0;
+  const days = overlay ? data.days.slice(data.first, data.last + 1) : data.days;
+  const first = overlay ? 0 : data.first,
+    last = overlay ? days.length - 1 : data.last;
+  const history = overlay
+    ? total.history.slice(data.first, data.last + 1)
+    : total.history;
+  const complete = (r) =>
+    r[
+      ["spend", "unit"].includes(k) ? "priced" : k === "p95" ? "timed" : "count"
+    ] === data.services.length;
+  const prior = overlay
+    ? data.previous
+        .map((d) => total.history[data.days.indexOf(d)])
+        .map((r) => (complete(r) ? r[k] : null))
+    : [];
+  const values = history.map((r) => (overlay && !complete(r) ? null : r[k])),
     w = el.clientWidth,
     h = el.clientHeight;
   const left = 65,
     base = h - 28,
-    step = (w - left - 12) / (days.length - 1),
-    x = (i) => left + step * i;
-  const max = Math.max(...values) || 1,
+    step = (w - left - 24) / Math.max(days.length - 1, 1),
+    x = (i) => left + step * (days.length === 1 ? 0.5 : i);
+  const max = Math.max(...values, ...prior) || 1,
     unit = 10 ** Math.floor(Math.log10(max / 4)),
     limit = 4 * unit * Math.ceil(max / 4 / unit);
   const y = (v) => base - ((base - 12) * v) / limit;
   const color =
     !detail && k === "rate" ? "var(--mint)" : "var(--" + colors[k] + ")";
-  let svg = `<rect x="${x(first) - step / 2}" y="10" width="${step * (last - first + 1)}" height="${base - 10}" fill="var(--mint)" opacity=".09"/>`;
+  let svg = overlay
+    ? ""
+    : `<rect x="${x(first) - step / 2}" y="10" width="${step * (last - first + 1)}" height="${base - 10}" fill="var(--mint)" opacity=".09"/>`;
   for (let i = 0; i <= 4; i++) {
     let v = (limit * i) / 4;
     svg += `<path d="M${left} ${y(v)}H${w - 10}" stroke="var(--line)" stroke-dasharray="4 4"/><text x="${left - 8}" y="${y(v) + 4}" text-anchor="end">${k === "requests" ? (v >= 1e6 ? v / 1e6 + "M" : v / 1000 + "K") : fmt(k, v)}</text>`;
   }
-  let ticks = w < 460 ? 2 : 4;
+  let ticks = Math.min(days.length - 1, w < 460 ? 2 : 4);
   for (let j = 0; j <= ticks; j++) {
-    let i = Math.round((j * (days.length - 1)) / ticks);
+    let i = Math.round((j * (days.length - 1)) / (ticks || 1));
     svg += `<text x="${x(i)}" y="${h - 5}" text-anchor="${j === 0 ? "start" : j === ticks ? "end" : "middle"}">${day(days[i])}</text>`;
   }
   if (k !== "requests" && values.every((v) => v != null)) {
@@ -90,7 +154,7 @@ function plot(el, data, detail) {
     if (k !== "requests" && i && values[i - 1] != null)
       svg += `<path stroke="${color}" stroke-width="2.5" d="M${x(i - 1)} ${y(values[i - 1])}L${x(i)} ${y(v)}"/>`;
     let partial =
-      total.history[i][k === "spend" || k === "unit" ? "priced" : "count"] <
+      history[i][k === "spend" || k === "unit" ? "priced" : "count"] <
       data.services.length;
     if (k === "requests") {
       const width = Math.min(25, step * 0.69);
@@ -99,15 +163,21 @@ function plot(el, data, detail) {
     }
     svg += `<circle cx="${x(i)}" cy="${y(v)}" r="${partial || i === last || values[i - 1] == null ? 4 : 1.35}" fill="${partial ? "var(--gold)" : color}"/>`;
   });
+  prior.forEach((v, i) => {
+    if (v == null) return;
+    if (i && prior[i - 1] != null)
+      svg += `<path d="M${x(i - 1)} ${y(prior[i - 1])} L${x(i)} ${y(v)}" stroke="var(--muted)" stroke-width="2" stroke-dasharray="5 4"/>`;
+    svg += `<circle data-prior="true" cx="${x(i)}" cy="${y(v)}" r="3" fill="var(--muted)"/>`;
+  });
   const onset = data.services[0].onset;
-  if (detail && onset != null && ["rate", "p95"].includes(k)) {
+  if (!overlay && detail && onset != null && ["rate", "p95"].includes(k)) {
     svg += `<path d="M${x(onset)} 19V${base}" stroke="var(--gold)" stroke-dasharray="4 4"/><text x="${x(onset) - 4}" y="15" text-anchor="end">${day(days[onset])}</text>`;
   }
   el.innerHTML = `<svg aria-hidden="true">${svg}</svg><div class="cursor"></div>`;
   let index = last;
   function inspect(i) {
     index = Math.max(0, Math.min(days.length - 1, i));
-    const r = total.history[index],
+    const r = history[index],
       tip = $("#tooltip"),
       rect = el.getBoundingClientRect();
     document.querySelectorAll(".cursor").forEach((c) => {
@@ -119,11 +189,14 @@ function plot(el, data, detail) {
       "\n" +
       titles[k] +
       "  " +
-      fmt(k, r[k]) +
+      fmt(k, values[index]) +
       (r.count < data.services.length ||
       (["unit", "spend"].includes(k) && r.priced < r.count)
         ? "\nPartial coverage"
         : "");
+    if (overlay)
+      tip.textContent +=
+        "\n" + day(data.previous[index]) + " · " + fmt(k, prior[index]);
     tip.hidden = false;
     tip.style.left =
       Math.min(innerWidth - tip.offsetWidth - 8, rect.left + x(index) + 8) +
@@ -150,11 +223,11 @@ function plot(el, data, detail) {
 }
 
 let resize;
-export function connectCharts(data, detail) {
+export function connectCharts(data, detail, compare) {
   resize?.disconnect();
   resize = new ResizeObserver((entries) =>
     entries.forEach((e) => {
-      if (e.target.isConnected) plot(e.target, data, detail);
+      if (e.target.isConnected) plot(e.target, data, detail, compare);
     }),
   );
   document.querySelectorAll(".plot").forEach((el) => resize.observe(el));

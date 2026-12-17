@@ -10,7 +10,7 @@ from analytics import Usage
 WEB = Path(__file__).with_name("web")
 ASSETS = {"/": ("index.html", "text/html"), "/style.css": ("style.css", "text/css"),
           "/geist.woff2": ("geist.woff2", "font/woff2")}
-for module in ("app", "charts", "format", "dialogs", "dashboard", "api"):
+for module in ("app", "charts", "format", "dialogs", "insights", "dashboard", "api"):
     ASSETS[f"/{module}.js"] = (f"{module}.js", "text/javascript")
 usage = Usage()
 

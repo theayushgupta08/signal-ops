@@ -4,6 +4,7 @@ import { dashboard, rows } from "./dashboard.js";
 import { connectCharts } from "./charts.js";
 import { audit, explain, servicesPanel, datesPanel } from "./dialogs.js";
 
+import { showImpact, briefing, lineage } from "./insights.js";
 const main = $("main"),
   panel = $("#panel");
 $("#switcher").insertAdjacentHTML("beforeend", chevron);
@@ -14,6 +15,8 @@ const defaults = {
   direction: -1,
   find: "",
   status: "",
+  compare: false,
+  change: false,
   y: 0,
 };
 let state = { ...defaults };
@@ -32,6 +35,26 @@ function theme(light) {
 theme(localStorage.signalTheme === "light");
 $("#theme").onclick = () => theme(localStorage.signalTheme !== "light");
 
+const sorts = {
+  name: "Service",
+  status: "Status",
+  requests: "Requests",
+  rate: "Error rate",
+  latest: "Latest P95",
+  spend: "Spend",
+};
+function save() {
+  for (const key of Object.keys(defaults)) {
+    if (key === "y") continue;
+    if (state[key] === defaults[key]) params.delete(key);
+    else params.set(key, state[key]);
+  }
+  history.replaceState(
+    { ...history.state, table: state },
+    "",
+    params.size ? "?" + params : "./",
+  );
+}
 function go(changes) {
   const p = new URLSearchParams(params);
   for (const [key, value] of Object.entries(changes)) {
@@ -42,6 +65,8 @@ function go(changes) {
   if (!detail) state.y = scrollY;
   history.replaceState({ table: state, y: scrollY }, "");
   const resetTable = "service" in changes || "start" in changes;
+  if (resetTable)
+    for (const k of Object.keys(defaults)) if (k !== "metric") p.delete(k);
   const next = resetTable ? { ...defaults, metric: state.metric } : state;
   history.pushState(
     { table: next, y: detail && !p.has("view") ? next.y : 0 },
@@ -61,6 +86,21 @@ async function load() {
   request = new AbortController();
   params = new URLSearchParams(location.search);
   state = { ...defaults, ...history.state?.table };
+  state.find = params.get("find") || "";
+  state.status = ["Degrading", "Watch", "Stable", "Insufficient data"].includes(
+    params.get("status"),
+  )
+    ? params.get("status")
+    : "";
+  state.metric = ["requests", "rate", "spend"].includes(params.get("metric"))
+    ? params.get("metric")
+    : "rate";
+  state.sort = Object.hasOwn(sorts, params.get("sort"))
+    ? params.get("sort")
+    : "rate";
+  state.direction = params.get("direction") === "1" ? 1 : -1;
+  state.compare = params.get("compare") === "true";
+  state.change = params.get("change") === "true";
   $("#tooltip").hidden = true;
   try {
     data = await fetchReport(params, request.signal);
@@ -80,11 +120,27 @@ function render() {
   $("#switcher").className = detail ? "active" : "";
   main.innerHTML = dashboard(data, params, state);
   if (!detail) {
+    const mobile = $("#mobileSort");
+    for (const [key, title] of Object.entries(sorts))
+      for (const dir of [-1, 1]) {
+        mobile.add(
+          new Option(title + (dir === 1 ? " ↑" : " ↓"), key + ":" + dir),
+        );
+      }
+    mobile.value = state.sort + ":" + state.direction;
+    mobile.onchange = () => {
+      const [key, dir] = mobile.value.split(":");
+      state.sort = key;
+      state.direction = Number(dir);
+      save();
+      rows(data, state);
+    };
     $("#find").value = state.find;
     $("#status").value = state.status;
     $("#find").oninput = $("#status").onchange = () => {
       state.find = $("#find").value;
       state.status = $("#status").value;
+      save();
       rows(data, state);
     };
     rows(data, state);
@@ -94,20 +150,36 @@ function render() {
   $("#foot").onclick = () => audit(data);
   if ($("#coverage")) $("#coverage").onclick = () => audit(data);
   if ($("#why")) $("#why").onclick = () => explain(data);
-  connectCharts(data, detail);
+  $("#briefing").onclick = () => briefing(data);
+  connectCharts(data, detail, state.compare);
 }
 main.onclick = (e) => {
-  const b = e.target.closest("[data-service],[data-sort],[data-metric]");
+  const b = e.target.closest(
+    "[data-service],[data-sort],[data-metric],[data-impact],[data-lineage],[data-toggle]",
+  );
   if (!b) return;
   const d = b.dataset;
+  if (d.impact) showImpact(data, d.impact);
+  if (d.lineage) lineage(data, d.lineage);
+  if (d.toggle) {
+    state[d.toggle] = !state[d.toggle];
+    save();
+    render();
+    document
+      .querySelector('[data-toggle="' + d.toggle + '"]')
+      .focus({ preventScroll: true });
+  }
   if (d.service) go({ view: d.service });
   if (d.sort) {
     state.direction = state.sort === d.sort ? -state.direction : -1;
     state.sort = d.sort;
+    save();
+    $("#mobileSort").value = state.sort + ":" + state.direction;
     rows(data, state);
   }
   if (d.metric) {
     state.metric = d.metric;
+    save();
     render();
     $(".tabs .selected").focus({ preventScroll: true });
   }

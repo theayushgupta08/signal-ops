@@ -32,7 +32,9 @@ def clean(raw):
     def flag(title, row, reason, *, conflict=False):
         issues.append(dict(title=title, service=escape(str(row.get("service") or "Unknown")),
                            date=row.get("date") if valid_day(row.get("date")) else None,
-                           reason=reason, conflict=conflict))
+                           reason=reason, conflict=conflict,
+                           requests=row.get("requests") if type(row.get("requests")) is int else None,
+                           errors=row.get("errors") if type(row.get("errors")) is int else None))
 
     for row in raw:
         row = row if isinstance(row, dict) else {}
@@ -110,6 +112,15 @@ def detect(now, before, expected):
     return ("Stable" if complete else "Insufficient data"), signals
 
 
+def impact(now, before, size):
+    """Estimate additional errors at observed traffic, without rounding the baseline."""
+    if min(now["count"], before["count"]) < size or not now["requests"] or not before["requests"]:
+        return None
+    expected = now["requests"] * before["errors"] / before["requests"]
+    return dict(expected=expected, excess=now["errors"] - expected,
+                baseline=before["rate"], current=now["rate"], requests=now["requests"])
+
+
 def onset(history, last):
     """First recent three-day run above the preceding week's typical levels."""
     for i in range(max(7, last - 13), last - 1):
@@ -144,7 +155,9 @@ class Usage:
                 absent = [n for n in self.names if (n, day) not in self.rows]
                 if len(absent) == 1:
                     issue["reason"] += (f" The missing {absent[0]} observation may be related.")
-        self.quality = dict(raw=len(raw), accepted=len(self.rows), issues=issues,
+        totals = {key: sum(r[key] for r in self.rows.values()) for key in ("requests", "errors")}
+        self.quality = dict(totals=totals,
+                            raw=len(raw), accepted=len(self.rows), issues=issues,
                             expected=len(self.days) * len(self.names))
 
     def report(self, start=None, end=None, services=None):
@@ -186,12 +199,17 @@ class Usage:
             now, before = aggregate([name], recent), aggregate([name], reference)
             state, signals = detect(now, before, size)
             change = onset(item["history"], last) if state == "Degrading" else None
+            if item["now"]["count"] == length == item["before"]["count"]:
+                item["error_delta"] = item["now"]["errors"] - item["before"]["errors"]
+            else:
+                item["error_delta"] = None
             item.update(name=name, region=region, latest=item["history"][last]["p95"],
                         status=state, signals=signals, onset=change,
-                        recent_errors=now["errors"],
+                        recent_errors=now["errors"], impact=impact(now, before, size),
                         traffic_delta=(100 * (now["requests"] / before["requests"] - 1)
                                        if signals and before["requests"] else None))
             items.append(item)
         return dict(days=days, names=self.names, first=first, last=last, previous=previous,
-                    detection=dict(days=recent, previous=reference, errors=aggregate(names, recent)["errors"]),
+                    detection=dict(days=recent, previous=reference, errors=aggregate(names, recent)["errors"],
+                                   fleet=aggregate(self.names, recent)),
                     services=items, total=metrics(names), quality=self.quality)

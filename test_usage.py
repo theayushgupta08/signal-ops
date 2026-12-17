@@ -1,6 +1,6 @@
 import unittest
 
-from analytics import Usage, clean, summarize, detect
+from analytics import Usage, clean, summarize, detect, impact
 
 
 class UsageTests(unittest.TestCase):
@@ -82,3 +82,34 @@ class UsageTests(unittest.TestCase):
         self.assertIsNone(report["total"]["now"]["spend"])
         self.assertEqual(report["total"]["now"]["requests"], 273809)
         self.assertIsNone(report["total"]["now"]["unit"])
+
+    def test_impact_and_matched_services(self):
+        report = self.data.report()
+        matched = {s["name"]: s["error_delta"] for s in report["services"]}
+        self.assertIsNone(matched.pop("web-gateway"))
+        self.assertEqual(sum(matched.values()), 27566)
+        self.assertEqual(matched["search"], 28661)
+        search = self.data.report(services=["search"])
+        estimate = search["services"][0]["impact"]
+        fleet = search["detection"]["fleet"]
+        self.assertAlmostEqual(estimate["expected"], 13147.14549, places=4)
+        self.assertEqual(round(estimate["excess"]), 29009)
+        self.assertAlmostEqual(100 * (fleet["errors"] - estimate["excess"]) / fleet["requests"],
+                               0.32184558, places=6)
+        self.assertEqual(fleet, report["detection"]["fleet"])
+
+    def test_no_projection_for_missing_or_zero_traffic(self):
+        self.assertIsNone(self.data.report(services=["web-gateway"])["services"][0]["impact"])
+        zero = dict(count=1, requests=0, errors=0, rate=None)
+        self.assertIsNone(impact(zero, zero, 1))
+        day = dict(count=1, requests=100, errors=0, rate=0)
+        self.assertEqual(impact(day, day, 1)["expected"], 0)
+
+    def test_reporting_and_signal_periods_are_distinct(self):
+        month = self.data.report("2026-10-01", services=["search"])
+        service = month["services"][0]
+        self.assertIsNone(service["error_delta"])
+        self.assertEqual(service["now"]["errors"], 79002)
+        self.assertEqual(service["recent_errors"], 42156)
+        self.assertEqual(round(service["impact"]["excess"]), 29009)
+        self.assertEqual(month["quality"]["totals"]["requests"], 44229319)
