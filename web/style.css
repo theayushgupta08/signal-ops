@@ -146,6 +146,87 @@ svg {
 #audit {
   margin-left: auto;
 }
+#replay { gap: 6px; }
+@media (max-width: 850px) {
+  #replay span { display: none; }
+}
+@media (max-width: 400px) {
+  nav .brand { margin-right: 0; gap: 4px; }
+  nav #switcher svg { display: none; }
+}
+html:has(#tour[open]) { overflow: hidden; }
+#tour {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow: hidden;
+  animation: none;
+}
+#tour::backdrop { background: transparent; }
+#spotlight, #tourCard {
+  position: absolute;
+  margin: 0;
+  border-radius: 16px;
+  box-shadow: 0 0 0 150vmax #020a15b8;
+}
+#spotlight {
+  outline: 2px solid var(--mint);
+  pointer-events: none;
+}
+#tourCard {
+  width: min(390px, 100% - 20px);
+  max-height: calc(100% - 20px);
+  overflow: auto;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: 22px;
+}
+#spotlight:not([hidden]) + #tourCard {
+  box-shadow: 0 12px 36px #01091355;
+}
+.tourProgress, .tourActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.tourProgress {
+  color: var(--mint);
+  font-size: 13px;
+  font-weight: 650;
+}
+.tourProgress > div {
+  flex: 1;
+  background: var(--line);
+}
+.tourProgress div { height: 4px; border-radius: 4px; }
+#tourFill { background: var(--mint); }
+#tourTitle { margin: 16px 0 6px; }
+#tourText { line-height: 1.5; }
+.tourActions { margin-top: 20px; justify-content: end; }
+#tourSkip {
+  color: var(--muted);
+  border: 0;
+  margin-right: auto;
+  padding-inline: 4px;
+}
+@media (max-width: 450px), (max-height: 550px) {
+  #tourCard { padding: 14px; font-size: 14px; }
+  #tourTitle { margin-top: 9px; font-size: 19px; }
+  .tourActions { margin-top: 12px; gap: 6px; }
+  .tourActions button { padding: 10px 12px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #tour[open] #tourCard { animation: enter .16s ease-out; }
+  #tourFill { transition: width .18s ease-out; }
+}
 i {
   display: inline-block;
   width: 9px;

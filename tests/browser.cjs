@@ -26,6 +26,50 @@ async function exercise(browser, root) {
   };
   const values = () => page.locator(".metric strong").allInnerTexts();
   await open();
+  await wait("#tour[open]");
+  assert.equal(await read("#tourCount"), "Step 1 of 11");
+  await click("#tourNext");
+  await page.keyboard.press("ArrowRight");
+  assert.match(await read("#tourTitle"), /regression/);
+  await click("#tourBack");
+  assert.match(await read("#tourTitle"), /numbers/);
+  await click("#tourSkip");
+  await open();
+  assert.equal(await at("#tour").isVisible(), false);
+  await click("#replay");
+  await esc();
+  await at("#tour").waitFor({ state: "hidden" });
+  assert(await at("#replay").evaluate((b) => b === document.activeElement));
+  for (const [width, height] of [[1366, 768], [320, 568], [768, 420]]) {
+    await page.setViewportSize({ width, height });
+    await click("#theme");
+    await click("#replay");
+    for (let step = 1; step <= 11; step++) {
+      assert.equal(await read("#tourCount"), "Step " + step + " of 11");
+      const box = await at("#tourCard").boundingBox();
+      assert(box.x >= 0 && box.x + box.width <= width);
+      assert(box.y >= 0 && box.y + box.height <= height);
+      assert(await at("#tourCard").evaluate((el) => el.scrollWidth === el.clientWidth));
+      if (step > 1 && step < 11) {
+        const spot = await at("#spotlight").boundingBox();
+        assert(spot.y >= 0 && spot.y + spot.height <= height);
+        assert(spot.y + spot.height <= box.y || spot.y >= box.y + box.height,
+          "Card covers step " + step + " at width " + width);
+      }
+      await click("#tourNext");
+    }
+    assert.equal(await at("#tour").isVisible(), false);
+    assert.equal(await page.evaluate(() => scrollY), 0);
+  }
+  await click("#theme");
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await open("?view=reports");
+  assert.equal(await at("#tour").isVisible(), false);
+  await click("#replay");
+  assert.equal(await read("#tourCount"), "Step 1 of 9");
+  await click("#tourSkip");
+  assert.equal(page.url(), root + "?view=reports");
+  await open();
   assert.deepEqual(await values(), ["10.45M", "0.60%", "$3,974.71"]);
   assert.equal(await page.locator("tbody tr").count(), 8);
   await click("#audit");

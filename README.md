@@ -8,6 +8,8 @@ Signal helps an operations lead decide which service to investigate first. It re
 
 [Service details](docs/search.png) · [Recovery scenario](docs/impact.png) · [Period comparison](docs/comparison.png) · [Data quality](docs/data-quality.png)
 
+The first visit opens a guided tour of the current view. Use Next and Back or the arrow keys to move between steps. Skip tour, Escape and Finish dismiss it. The question mark in the navigation replays the tour without resetting filters. The preference stays in this browser when local storage is available.
+
 ## Run
 
 From the repository root, run

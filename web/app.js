@@ -1,5 +1,6 @@
 import { $, icon, chevron } from "./format.js";
 import { fetchReport } from "./api.js";
+import { offerTour, dismissTour } from "./tour.js";
 import { dashboard, rows } from "./dashboard.js";
 import { connectCharts } from "./charts.js";
 import { audit, explain, servicesPanel, datesPanel } from "./dialogs.js";
@@ -30,10 +31,16 @@ function theme(light) {
     : icon(
         '<circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/>',
       );
-  localStorage.signalTheme = light ? "light" : "dark";
+  try {
+    localStorage.signalTheme = light ? "light" : "dark";
+  } catch { /* Storage can be disabled. */ }
 }
-theme(localStorage.signalTheme === "light");
-$("#theme").onclick = () => theme(localStorage.signalTheme !== "light");
+let light = false;
+try {
+  light = localStorage.signalTheme === "light";
+} catch { /* Use the default theme. */ }
+theme(light);
+$("#theme").onclick = () => theme(!document.documentElement.classList.contains("light"));
 
 const sorts = {
   name: "Service",
@@ -82,6 +89,8 @@ window.onpopstate = () => {
   load();
 };
 async function load() {
+  dismissTour();
+  $("#replay").disabled = true;
   request?.abort();
   request = new AbortController();
   params = new URLSearchParams(location.search);
@@ -106,6 +115,7 @@ async function load() {
     data = await fetchReport(params, request.signal);
     render();
     scrollTo(0, history.state?.y || 0);
+    offerTour();
   } catch (error) {
     if (error.name === "AbortError") return;
     console.error(error);
